@@ -1,0 +1,13 @@
+# Build output
+/build/
+
+# JUCE is cloned locally, not vendored into the repository
+/third_party/JUCE/
+
+# Local settings
+*.settings.xml
+
+# IDE user files
+*.user
+*.suo
+.vs/
