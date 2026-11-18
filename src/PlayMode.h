@@ -43,6 +43,9 @@ private:
     std::unique_ptr<ChainPanel> chainPanel;
 
     juce::Rectangle<int> instrumentBounds;
+    juce::Rectangle<int> instrumentHeaderBounds;
+    juce::Rectangle<int> masterBounds;
+    juce::Rectangle<int> keyboardHeaderBounds;
 
     juce::Label instrumentName;
     juce::Label instrumentDetail;

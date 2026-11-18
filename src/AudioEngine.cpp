@@ -462,12 +462,14 @@ juce::String AudioEngine::getDeviceDescription() const
         juce::String description;
         const auto typeName = deviceManager.getCurrentAudioDeviceType();
 
+        const auto separator = juce::String::fromUTF8 ("  \xc2\xb7  ");
+
         if (typeName.isNotEmpty())
-            description << typeName << "  \xc2\xb7  ";
+            description << typeName << separator;
 
         description << device->getName()
-                    << "  \xc2\xb7  " << juce::String (device->getCurrentSampleRate() / 1000.0, 1) << " kHz"
-                    << "  \xc2\xb7  " << juce::String (device->getCurrentBufferSizeSamples()) << " samples";
+                    << separator << juce::String (device->getCurrentSampleRate() / 1000.0, 1) << " kHz"
+                    << separator << juce::String (device->getCurrentBufferSizeSamples()) << " samples";
 
         return description;
     }

@@ -54,14 +54,16 @@ executable. If that folder is not writable, settings fall back to
 
 ### Process mode
 
-1. Drop a WAV, AIFF, MP3 or FLAC file onto the window (or use **Load Audio File**).
+1. Drop a WAV, AIFF, MP3 or FLAC file onto the window (or use **Load audio file...**).
 2. Add effects with **Add Effect**.
 3. Choose the output sample rate and bit depth (16-bit PCM, 24-bit PCM or
    32-bit float).
 4. **Preview** renders the file through the chain and plays it. **Stop** ends
    playback.
-5. **Render WAV** writes a new file. The source file is never overwritten; an
-   existing output name gets a numeric suffix.
+5. **Render WAV** writes a new file. **Save to:** writes next to the source file
+   or into the chosen folder (default `Music\VST Runner Output`). The source file
+   is never overwritten; an existing output name gets a numeric suffix.
+   **Open output folder** reveals the target folder.
 
 Rendering runs on a background thread with progress and **Cancel**. Plugin
 latency is trimmed from the rendered file.

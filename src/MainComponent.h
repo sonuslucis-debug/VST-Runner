@@ -38,11 +38,6 @@ private:
     std::unique_ptr<PlayMode> playMode;
     std::unique_ptr<ProcessMode> processMode;
 
-    juce::Image logo;
-
-    juce::Rectangle<int> logoBounds;
-    juce::Label appTitle;
-    juce::Label appSubtitle;
     juce::TextButton playButton { "Play" };
     juce::TextButton processButton { "Process" };
     juce::TextButton settingsButton { "Settings" };

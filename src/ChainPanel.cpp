@@ -4,24 +4,46 @@
 #include "PluginSlot.h"
 #include "Theme.h"
 
+namespace
+{
+    struct ChainColumns
+    {
+        juce::Rectangle<int> number, name, vendor, latency, status;
+    };
+
+    ChainColumns getChainColumns (juce::Rectangle<int> bounds)
+    {
+        auto area = bounds.reduced (12, 0);
+
+        ChainColumns columns;
+        columns.number = area.removeFromLeft (32);
+        columns.status = area.removeFromRight (96);
+        columns.latency = area.removeFromRight (92);
+        columns.vendor = area.removeFromRight (200);
+        columns.name = area;
+
+        return columns;
+    }
+}
+
 ChainPanel::ChainPanel (const juce::String& title, PluginDatabase& databaseIn, PluginChain& chainIn)
     : database (databaseIn),
       chain (chainIn),
       titleText (title)
 {
-    heading.setText (titleText, juce::dontSendNotification);
-    heading.setFont (Theme::font (15.0f, true));
-    heading.setColour (juce::Label::textColourId, Theme::text);
+    heading.setText (titleText.toUpperCase(), juce::dontSendNotification);
+    heading.setFont (Theme::font (10.5f, true));
+    heading.setColour (juce::Label::textColourId, Theme::headerInk);
     addAndMakeVisible (heading);
 
-    hint.setText ("Signal flows from top to bottom", juce::dontSendNotification);
-    hint.setFont (Theme::font (11.0f));
-    hint.setColour (juce::Label::textColourId, Theme::textDim);
+    hint.setText ("SIGNAL FLOWS TOP TO BOTTOM", juce::dontSendNotification);
+    hint.setFont (Theme::font (10.5f));
+    hint.setColour (juce::Label::textColourId, Theme::headerInkDim);
     hint.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (hint);
 
-    listBox.setRowHeight (34);
-    listBox.setColour (juce::ListBox::backgroundColourId, Theme::panel);
+    listBox.setRowHeight (32);
+    listBox.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     addAndMakeVisible (listBox);
 
     emptyHint.setText ("No effects yet. Click Add Effect to build the chain.", juce::dontSendNotification);
@@ -63,41 +85,63 @@ void ChainPanel::setAudioConfig (double newSampleRate, int newBlockSize)
 
 void ChainPanel::paint (juce::Graphics& g)
 {
-    auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+    Theme::drawPanel (g, getLocalBounds().toFloat());
+    Theme::drawTableHeader (g, titleBounds);
 
-    g.setColour (Theme::panel);
-    g.fillRoundedRectangle (bounds, 6.0f);
-    g.setColour (Theme::border);
-    g.drawRoundedRectangle (bounds, 6.0f, 1.0f);
+    g.setColour (Theme::panelRaised);
+    g.fillRect (columnHeaderBounds);
+
+    g.setColour (Theme::border.withAlpha (0.8f));
+    g.fillRect (columnHeaderBounds.getX(), columnHeaderBounds.getBottom() - 1,
+                columnHeaderBounds.getWidth(), 1);
+
+    auto columns = getChainColumns (columnHeaderBounds);
+
+    g.setFont (Theme::font (10.5f, true));
+    g.setColour (Theme::headerInk);
+
+    g.drawText ("#", columns.number, juce::Justification::centredLeft, false);
+    g.drawText ("EFFECT", columns.name, juce::Justification::centredLeft, false);
+    g.drawText ("VENDOR", columns.vendor, juce::Justification::centredLeft, false);
+    g.drawText ("LATENCY", columns.latency, juce::Justification::centredRight, false);
+    g.drawText ("STATUS", columns.status, juce::Justification::centredRight, false);
+
+    g.setColour (Theme::border.withAlpha (0.7f));
+    g.fillRect (actionBounds.getX() + 10, actionBounds.getY(),
+                juce::jmax (0, actionBounds.getWidth() - 20), 1);
 }
 
 void ChainPanel::resized()
 {
-    auto bounds = getLocalBounds().reduced (10);
+    auto bounds = getLocalBounds();
+    bounds.reduce (1, 1);
 
-    auto header = bounds.removeFromTop (20);
-    heading.setBounds (header.removeFromLeft (180));
-    hint.setBounds (header.removeFromLeft (200));
+    titleBounds = bounds.removeFromTop (24);
 
-    bounds.removeFromTop (8);
+    auto titleRow = titleBounds.reduced (12, 0);
+    heading.setBounds (titleRow.removeFromLeft (260));
+    hint.setBounds (titleRow.removeFromRight (280));
 
-    auto buttons = bounds.removeFromBottom (28);
-    addButton.setBounds (buttons.removeFromLeft (100));
+    columnHeaderBounds = bounds.removeFromTop (20);
+
+    actionBounds = bounds.removeFromBottom (34);
+
+    auto buttons = actionBounds.reduced (10, 3);
+    addButton.setBounds (buttons.removeFromLeft (104));
     buttons.removeFromLeft (6);
-    editButton.setBounds (buttons.removeFromLeft (105));
+    editButton.setBounds (buttons.removeFromLeft (108));
     buttons.removeFromLeft (6);
-    bypassButton.setBounds (buttons.removeFromLeft (80));
-    buttons.removeFromLeft (12);
-    upButton.setBounds (buttons.removeFromLeft (56));
+    bypassButton.setBounds (buttons.removeFromLeft (84));
+    buttons.removeFromLeft (14);
+    upButton.setBounds (buttons.removeFromLeft (52));
     buttons.removeFromLeft (4);
-    downButton.setBounds (buttons.removeFromLeft (64));
+    downButton.setBounds (buttons.removeFromLeft (58));
     buttons.removeFromLeft (4);
-    removeButton.setBounds (buttons.removeFromLeft (78));
-    latencyLabel.setBounds (buttons.removeFromRight (170));
+    removeButton.setBounds (buttons.removeFromLeft (76));
+    latencyLabel.setBounds (buttons.removeFromRight (210));
 
-    bounds.removeFromBottom (8);
     listBox.setBounds (bounds);
-    emptyHint.setBounds (bounds);
+    emptyHint.setBounds (bounds.reduced (0, 10));
 }
 
 int ChainPanel::getNumRows()
@@ -116,35 +160,57 @@ void ChainPanel::paintListBoxItem (int rowNumber,
     if (slot == nullptr)
         return;
 
-    if (rowIsSelected)
-        g.fillAll (Theme::accent.withAlpha (0.30f));
-    else if (rowNumber % 2 == 1)
-        g.fillAll (Theme::panelAlt.withAlpha (0.35f));
+    auto rowBounds = juce::Rectangle<int> (0, 0, width, height);
 
-    auto bounds = juce::Rectangle<int> (0, 0, width, height).reduced (10, 2);
+    if (rowIsSelected)
+    {
+        g.setColour (Theme::accent.withAlpha (0.28f));
+        g.fillRect (rowBounds);
+    }
+    else if (rowNumber % 2 == 1)
+    {
+        g.setColour (Theme::rowAlt);
+        g.fillRect (rowBounds);
+    }
+
+    g.setColour (Theme::border.withAlpha (0.30f));
+    g.fillRect (rowBounds.getX(), rowBounds.getBottom() - 1, rowBounds.getWidth(), 1);
+
+    auto columns = getChainColumns (rowBounds);
 
     g.setColour (Theme::textDim);
-    g.setFont (Theme::font (11.0f, true));
+    g.setFont (Theme::font (10.5f, true));
     g.drawText (juce::String (rowNumber + 1),
-                bounds.removeFromLeft (20),
-                juce::Justification::centredLeft);
-
-    auto nameArea = bounds.removeFromLeft (juce::jmax (80, bounds.getWidth() - 170));
+                columns.number,
+                juce::Justification::centredLeft,
+                false);
 
     g.setColour (slot->isBypassed() ? Theme::textDim : Theme::text);
-    g.setFont (Theme::font (13.5f, false, true));
-    g.drawFittedText (slot->getName(), nameArea.removeFromTop (18), juce::Justification::centredLeft, 1);
+    g.setFont (Theme::font (13.0f, false, true));
+    g.drawFittedText (slot->getName(), columns.name, juce::Justification::centredLeft, 1);
+
+    g.setColour (Theme::textMuted);
+    g.setFont (Theme::font (11.0f));
+    g.drawFittedText (slot->getVendor(), columns.vendor, juce::Justification::centredLeft, 1);
 
     g.setColour (Theme::textMuted);
     g.setFont (Theme::font (10.5f));
-    g.drawFittedText (slot->getVendor(), nameArea, juce::Justification::centredLeft, 1);
+    g.drawText (juce::String (slot->getLatencySamples()),
+                columns.latency,
+                juce::Justification::centredRight,
+                false);
 
-    g.setFont (Theme::font (10.5f, false, true));
-    g.setColour (slot->isBypassed() ? Theme::warning : Theme::success);
-    g.drawFittedText (slot->isBypassed() ? "BYPASSED" : "ACTIVE",
-                      bounds.removeFromRight (90),
-                      juce::Justification::centredRight,
-                      1);
+    const auto statusColour = slot->isBypassed() ? Theme::warning : Theme::success;
+
+    g.setColour (statusColour);
+    g.fillEllipse ((float) columns.status.getX(), (float) (columns.status.getCentreY() - 2),
+                   4.0f, 4.0f);
+
+    g.setFont (Theme::font (9.5f, true));
+    g.drawText (slot->isBypassed() ? "BYPASSED" : "ACTIVE",
+                columns.status.withTrimmedLeft (10),
+                juce::Justification::centredRight,
+                false);
 }
 
 void ChainPanel::listBoxItemDoubleClicked (int row, const juce::MouseEvent&)

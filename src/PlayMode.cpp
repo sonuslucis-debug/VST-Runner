@@ -13,7 +13,7 @@ PlayMode::PlayMode (PluginDatabase& databaseIn, AudioEngine& engineIn)
     engine.setEffectChain (&effectsChain);
 
     instrumentName.setText ("No instrument loaded", juce::dontSendNotification);
-    instrumentName.setFont (Theme::font (20.0f, true));
+    instrumentName.setFont (Theme::font (18.0f, true));
     instrumentName.setColour (juce::Label::textColourId, Theme::text);
     instrumentName.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (instrumentName);
@@ -25,6 +25,7 @@ PlayMode::PlayMode (PluginDatabase& databaseIn, AudioEngine& engineIn)
     addAndMakeVisible (instrumentDetail);
 
     loadInstrumentButton.onClick = [this] { loadInstrument(); };
+    Theme::setButtonStyle (loadInstrumentButton, Theme::ButtonStyle::primary);
     addAndMakeVisible (loadInstrumentButton);
 
     instrumentEditorButton.onClick = [this] { showInstrumentEditor(); };
@@ -51,8 +52,8 @@ PlayMode::PlayMode (PluginDatabase& databaseIn, AudioEngine& engineIn)
     };
     addAndMakeVisible (masterSlider);
 
-    masterLabel.setText ("Master", juce::dontSendNotification);
-    masterLabel.setFont (Theme::font (11.5f));
+    masterLabel.setText ("MASTER", juce::dontSendNotification);
+    masterLabel.setFont (Theme::font (10.5f, true));
     masterLabel.setColour (juce::Label::textColourId, Theme::textMuted);
     masterLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (masterLabel);
@@ -64,7 +65,7 @@ PlayMode::PlayMode (PluginDatabase& databaseIn, AudioEngine& engineIn)
     };
     addAndMakeVisible (muteButton);
 
-    panicButton.setColour (juce::TextButton::buttonColourId, Theme::danger.withAlpha (0.6f));
+    Theme::setButtonStyle (panicButton, Theme::ButtonStyle::danger);
     panicButton.onClick = [this]
     {
         engine.panic();
@@ -131,64 +132,94 @@ void PlayMode::paint (juce::Graphics& g)
 {
     g.fillAll (Theme::background);
 
-    auto panel = instrumentBounds.toFloat();
+    Theme::drawPanel (g, instrumentBounds.toFloat());
+    Theme::drawTableHeader (g, instrumentHeaderBounds);
 
-    g.setColour (Theme::panelAlt);
-    g.fillRoundedRectangle (panel, 6.0f);
-    g.setColour (instrumentChain.size() > 0 ? Theme::accent.withAlpha (0.7f) : Theme::border);
-    g.drawRoundedRectangle (panel, 6.0f, 1.0f);
+    auto instrumentStrip = instrumentHeaderBounds.reduced (12, 0);
 
-    auto keyboardBounds = keyboard != nullptr ? keyboard->getBounds().toFloat() : juce::Rectangle<float>();
-    g.setColour (Theme::panelRaised);
-    g.fillRoundedRectangle (keyboardBounds.expanded (1.0f), 4.0f);
+    g.setFont (Theme::font (10.5f, true));
+    g.setColour (Theme::headerInk);
+    g.drawText ("INSTRUMENT", instrumentStrip, juce::Justification::centredLeft, false);
+
+    g.setFont (Theme::font (10.5f));
+    g.setColour (Theme::headerInkDim);
+    g.drawText (juce::String ("VST3 ") + Theme::middot()
+                    + (instrumentChain.size() > 0 ? " READY" : " NO INSTRUMENT"),
+                instrumentStrip,
+                juce::Justification::centredRight,
+                false);
+
+    Theme::drawPanel (g, masterBounds.toFloat());
+
+    Theme::drawTableHeader (g, keyboardHeaderBounds);
+
+    auto keyboardStrip = keyboardHeaderBounds.reduced (12, 0);
+
+    g.setFont (Theme::font (10.5f, true));
+    g.setColour (Theme::headerInk);
+    g.drawText ("KEYBOARD", keyboardStrip, juce::Justification::centredLeft, false);
+
+    g.setFont (Theme::font (10.5f));
+    g.setColour (Theme::headerInkDim);
+    g.drawText (juce::String ("Middle C = C4   ") + Theme::middot() + "   Computer keys and mouse",
+                keyboardStrip,
+                juce::Justification::centredRight,
+                false);
 }
 
 void PlayMode::resized()
 {
     auto bounds = getLocalBounds().reduced (12);
 
-    instrumentBounds = bounds.removeFromTop (92);
-    auto instrumentRow = instrumentBounds.reduced (14, 10);
+    instrumentBounds = bounds.removeFromTop (94);
+    instrumentHeaderBounds = instrumentBounds.withHeight (22);
 
-    auto buttons = instrumentRow.removeFromRight (330);
-    instrumentRow.removeFromRight (12);
+    auto body = instrumentBounds.reduced (14, 0);
+    body.removeFromTop (22);
+    body.reduce (0, 8);
 
-    instrumentName.setBounds (instrumentRow.removeFromTop (30));
-    instrumentDetail.setBounds (instrumentRow.removeFromTop (20));
+    auto textArea = body.removeFromLeft (juce::jmax (240, body.getWidth() - 366));
+    auto textBlock = textArea.withSizeKeepingCentre (textArea.getWidth(), 44);
 
-    auto buttonRow = buttons.withSizeKeepingCentre (buttons.getWidth(), 28);
-    loadInstrumentButton.setBounds (buttonRow.removeFromLeft (128));
+    instrumentName.setBounds (textBlock.removeFromTop (26));
+    instrumentDetail.setBounds (textBlock.removeFromTop (18));
+
+    body.removeFromRight (14);
+    auto buttonRow = body.withSizeKeepingCentre (body.getWidth(), 28);
+
+    loadInstrumentButton.setBounds (buttonRow.removeFromLeft (150));
     buttonRow.removeFromLeft (6);
-    instrumentEditorButton.setBounds (buttonRow.removeFromLeft (104));
+    instrumentEditorButton.setBounds (buttonRow.removeFromLeft (112));
     buttonRow.removeFromLeft (6);
-    instrumentRemoveButton.setBounds (buttonRow.removeFromLeft (80));
+    instrumentRemoveButton.setBounds (buttonRow.removeFromLeft (78));
 
     bounds.removeFromTop (10);
 
-    auto keyboardArea = bounds.removeFromBottom (112);
-    bounds.removeFromBottom (8);
-
-    auto masterRow = bounds.removeFromBottom (36);
-    bounds.removeFromBottom (8);
-
-    chainPanel->setBounds (bounds);
+    auto keyboardArea = bounds.removeFromBottom (116);
+    keyboardHeaderBounds = keyboardArea.removeFromTop (20);
 
     if (keyboard != nullptr)
         keyboard->setBounds (keyboardArea);
 
-    auto controls = masterRow;
-    controls.removeFromLeft (4);
+    bounds.removeFromBottom (8);
 
-    masterLabel.setBounds (controls.removeFromLeft (52));
-    masterSlider.setBounds (controls.removeFromLeft (240));
-    controls.removeFromLeft (12);
-    muteButton.setBounds (controls.removeFromLeft (72));
+    masterBounds = bounds.removeFromBottom (44);
+    bounds.removeFromBottom (10);
+
+    chainPanel->setBounds (bounds);
+
+    auto controls = masterBounds.reduced (14, 8);
+
+    masterLabel.setBounds (controls.removeFromLeft (58));
+    masterSlider.setBounds (controls.removeFromLeft (260));
+    controls.removeFromLeft (14);
+    muteButton.setBounds (controls.removeFromLeft (78));
     controls.removeFromLeft (8);
     panicButton.setBounds (controls.removeFromLeft (76));
-    controls.removeFromRight (108);
-    loadSessionButton.setBounds (controls.removeFromRight (116));
+
+    loadSessionButton.setBounds (controls.removeFromRight (110));
     controls.removeFromRight (6);
-    saveSessionButton.setBounds (controls.removeFromRight (116));
+    saveSessionButton.setBounds (controls.removeFromRight (110));
 }
 
 void PlayMode::loadInstrument()
@@ -242,8 +273,9 @@ void PlayMode::updateInstrumentDisplay()
     if (auto* slot = instrumentChain.get (0))
     {
         instrumentName.setText (slot->getName(), juce::dontSendNotification);
-        instrumentDetail.setText (slot->getVendor() + "  \xc2\xb7  " + slot->getFormatName()
-                                      + "  \xc2\xb7  " + (slot->isBypassed() ? "Bypassed" : "Ready"),
+        instrumentDetail.setText (slot->getVendor() + "  " + Theme::middot() + "  "
+                                      + slot->getFormatName() + "  " + Theme::middot() + "  "
+                                      + (slot->isBypassed() ? "Bypassed" : "Ready"),
                                   juce::dontSendNotification);
         loadInstrumentButton.setButtonText ("Change Instrument");
         instrumentEditorButton.setEnabled (true);

@@ -7,12 +7,12 @@
 #include "SettingsDialog.h"
 #include "Theme.h"
 
-#include <BinaryData.h>
+#include <cmath>
 
 namespace
 {
-    constexpr int headerHeight = 66;
-    constexpr int footerHeight = 28;
+    constexpr int headerHeight = 58;
+    constexpr int footerHeight = 26;
     constexpr double messageLifetimeMs = 9000.0;
 }
 
@@ -21,9 +21,6 @@ MainComponent::MainComponent (AppSettings& settingsIn)
     : settings (settingsIn)
 {
     setOpaque (true);
-
-    logo = juce::ImageCache::getFromMemory (BinaryData::VST_Runner_Icon_png,
-                                           BinaryData::VST_Runner_Icon_pngSize);
 
     engine = std::make_unique<AudioEngine> (settings);
     database = std::make_unique<PluginDatabase> (settings);
@@ -41,30 +38,26 @@ MainComponent::MainComponent (AppSettings& settingsIn)
 
     processMode->setVisible (false);
 
-    appTitle.setText ("VST Runner", juce::dontSendNotification);
-    appTitle.setFont (Theme::font (22.0f, true));
-    appTitle.setColour (juce::Label::textColourId, Theme::text);
-    appTitle.setJustificationType (juce::Justification::centredLeft);
-    addAndMakeVisible (appTitle);
-
-    appSubtitle.setText ("VST3 standalone host", juce::dontSendNotification);
-    appSubtitle.setFont (Theme::font (11.0f));
-    appSubtitle.setColour (juce::Label::textColourId, Theme::textMuted);
-    appSubtitle.setJustificationType (juce::Justification::centredLeft);
-    addAndMakeVisible (appSubtitle);
-
+    playButton.setButtonText ("PLAY");
     playButton.setClickingTogglesState (false);
     playButton.onClick = [this] { setMode (0); };
+    Theme::setButtonStyle (playButton, Theme::ButtonStyle::headerTab);
     addAndMakeVisible (playButton);
 
+    processButton.setButtonText ("PROCESS");
     processButton.setClickingTogglesState (false);
     processButton.onClick = [this] { setMode (1); };
+    Theme::setButtonStyle (processButton, Theme::ButtonStyle::headerTab);
     addAndMakeVisible (processButton);
 
+    settingsButton.setButtonText ("SETTINGS");
     settingsButton.onClick = [this] { showSettings(); };
+    Theme::setButtonStyle (settingsButton, Theme::ButtonStyle::header);
     addAndMakeVisible (settingsButton);
 
+    aboutButton.setButtonText ("ABOUT");
     aboutButton.onClick = [this] { showAbout(); };
+    Theme::setButtonStyle (aboutButton, Theme::ButtonStyle::header);
     addAndMakeVisible (aboutButton);
 
     statusLabel.setFont (Theme::font (11.0f));
@@ -114,36 +107,46 @@ void MainComponent::paint (juce::Graphics& g)
 {
     g.fillAll (Theme::background);
 
-    auto bounds = getLocalBounds();
+    auto header = getLocalBounds().removeFromTop (headerHeight);
 
-    auto header = bounds.removeFromTop (headerHeight).toFloat();
-    juce::ColourGradient headerGradient (Theme::panelRaised, 0.0f, 0.0f,
-                                         Theme::navy, (float) getWidth(), 0.0f, false);
-    g.setGradientFill (headerGradient);
+    g.setColour (Theme::headerBand);
     g.fillRect (header);
 
     g.setColour (Theme::border);
-    g.fillRect (0.0f, header.getBottom() - 1.0f, (float) getWidth(), 1.0f);
+    g.fillRect (header.getX(), header.getBottom() - 1, header.getWidth(), 1);
 
-    auto footer = bounds.removeFromBottom (footerHeight).toFloat();
-    g.setColour (Theme::panel.withAlpha (0.75f));
+    const auto nameArea = juce::Rectangle<int> (18, header.getY() + 7, 320, 26);
+    const auto wordFont = Theme::font (20.0f, true);
+    const juce::String word ("VST RUNNER");
+    const juce::String suffix ("[VST3]");
+
+    g.setFont (wordFont);
+    g.setColour (juce::Colours::white);
+    g.drawText (word, nameArea, juce::Justification::centredLeft, false);
+
+    const auto wordWidth = juce::GlyphArrangement::getStringWidth (wordFont, word);
+
+    g.setFont (Theme::font (13.0f, true));
+    g.setColour (Theme::accentBright);
+    g.drawText (suffix,
+                nameArea.withX (nameArea.getX() + (int) std::ceil (wordWidth) + 3)
+                        .withY (nameArea.getY() + 3)
+                        .withHeight (24),
+                juce::Justification::centredLeft,
+                false);
+
+    g.setFont (Theme::font (10.5f));
+    g.setColour (Theme::headerInkDim);
+    g.drawText ("by Sonus Lucis",
+                juce::Rectangle<int> (19, header.getY() + 31, 240, 14),
+                juce::Justification::centredLeft,
+                false);
+
+    auto footer = getLocalBounds().removeFromBottom (footerHeight);
+    g.setColour (Theme::panel);
     g.fillRect (footer);
-
-    g.setColour (Theme::border.withAlpha (0.7f));
-    g.fillRect (footer.getX(), footer.getY(), footer.getWidth(), 1.0f);
-
-    if (logo.isValid())
-    {
-        g.drawImageWithin (logo,
-                           logoBounds.getX(), logoBounds.getY(),
-                           logoBounds.getWidth(), logoBounds.getHeight(),
-                           juce::RectanglePlacement::centred);
-    }
-    else
-    {
-        g.setColour (Theme::accent);
-        g.fillRoundedRectangle (logoBounds.toFloat().reduced (4.0f), 6.0f);
-    }
+    g.setColour (Theme::border);
+    g.fillRect (footer.getX(), footer.getY(), footer.getWidth(), 1);
 }
 
 void MainComponent::resized()
@@ -151,21 +154,15 @@ void MainComponent::resized()
     auto bounds = getLocalBounds();
 
     auto header = bounds.removeFromTop (headerHeight);
-    logoBounds = header.removeFromLeft (headerHeight).reduced (9, 8);
+    auto headerButtons = header.reduced (14, 15);
 
-    auto titleArea = header.removeFromLeft (180).reduced (0, 10);
-    appTitle.setBounds (titleArea.removeFromTop (26));
-    appSubtitle.setBounds (titleArea.removeFromTop (16));
-
-    auto buttonArea = header.reduced (0, 18);
-    playButton.setBounds (buttonArea.removeFromLeft (76));
-    buttonArea.removeFromLeft (6);
-    processButton.setBounds (buttonArea.removeFromLeft (86));
-
-    auto rightArea = header.reduced (10, 18);
-    aboutButton.setBounds (rightArea.removeFromRight (66));
-    rightArea.removeFromRight (6);
-    settingsButton.setBounds (rightArea.removeFromRight (88));
+    aboutButton.setBounds (headerButtons.removeFromRight (72));
+    headerButtons.removeFromRight (6);
+    settingsButton.setBounds (headerButtons.removeFromRight (92));
+    headerButtons.removeFromRight (18);
+    processButton.setBounds (headerButtons.removeFromRight (102));
+    headerButtons.removeFromRight (2);
+    playButton.setBounds (headerButtons.removeFromRight (76));
 
     auto footer = bounds.removeFromBottom (footerHeight).reduced (10, 0);
     deviceLabel.setBounds (footer.removeFromRight (juce::jmin (460, footer.getWidth() / 2)));

@@ -19,7 +19,44 @@ namespace Theme
     inline const juce::Colour success      { 0xff66b38a };
     inline const juce::Colour warning      { 0xffd7a45a };
 
+    // Header band and table chrome shared by both modes.
+    inline const juce::Colour headerBand   { 0xff0e3a5b };
+    inline const juce::Colour headerInk    { 0xffcfe2f2 };
+    inline const juce::Colour headerInkDim { 0xff9fc2dc };
+    inline const juce::Colour lightFill    { 0xffdfe7ee };
+    inline const juce::Colour rowAlt       { 0xff0c1e2d };
+
     juce::Font font (float height, bool bold = false, bool semibold = false);
+
+    /** UTF-8 punctuation helpers (JUCE treats raw char* as ASCII). */
+    inline juce::String middot() { return juce::String::fromUTF8 ("\xc2\xb7"); }
+    inline juce::String emDash() { return juce::String::fromUTF8 ("\xe2\x80\x94"); }
+
+    /** Flat button variants modelled on the desktop app style. */
+    enum class ButtonStyle
+    {
+        secondary = 0,
+        primary,
+        header,
+        headerTab,
+        danger
+    };
+
+    void setButtonStyle (juce::Button&, ButtonStyle);
+    ButtonStyle getButtonStyle (const juce::Button&);
+
+    /** Draws a toggle button as a radio circle instead of a checkbox. */
+    void setRadioStyle (juce::ToggleButton&, bool shouldBeRadio = true);
+
+    /** Flat filled panel with a thin border. */
+    void drawPanel (juce::Graphics&, juce::Rectangle<float> bounds);
+
+    /** Navy table-header strip. Text is drawn by the caller. */
+    void drawTableHeader (juce::Graphics&, juce::Rectangle<int> bounds);
+
+    /** Dashed drop-target frame. */
+    void drawDashedZone (juce::Graphics&, juce::Rectangle<float> bounds, bool highlighted);
+
     void initialise();
     void shutdown();
 
@@ -37,6 +74,9 @@ namespace Theme
         void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&,
                                    bool highlighted, bool down) override;
         void drawButtonText (juce::Graphics&, juce::TextButton&, bool highlighted, bool down) override;
+        void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
+                           int buttonX, int buttonY, int buttonW, int buttonH,
+                           juce::ComboBox&) override;
         void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height,
                                float sliderPos, float minSliderPos, float maxSliderPos,
                                juce::Slider::SliderStyle, juce::Slider&) override;

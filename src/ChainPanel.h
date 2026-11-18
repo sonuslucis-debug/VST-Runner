@@ -45,6 +45,10 @@ private:
     double sampleRate = 44100.0;
     int blockSize = 512;
 
+    juce::Rectangle<int> titleBounds;
+    juce::Rectangle<int> columnHeaderBounds;
+    juce::Rectangle<int> actionBounds;
+
     juce::Label heading;
     juce::Label hint;
     juce::ListBox listBox { "chain", this };

@@ -196,10 +196,10 @@ void PluginChooser::paintListBoxItem (int rowNumber,
     g.setFont (Theme::font (11.0f));
 
     juce::String detail = plugin.manufacturerName.isNotEmpty() ? plugin.manufacturerName : "Unknown vendor";
-    detail << "  \xc2\xb7  " << plugin.pluginFormatName;
+    detail << "  " << Theme::middot() << "  " << plugin.pluginFormatName;
 
     if (plugin.isInstrument)
-        detail << "  \xc2\xb7  Instrument";
+        detail << "  " << Theme::middot() << "  Instrument";
 
     g.drawFittedText (detail, bounds, juce::Justification::centredLeft, 1);
 
@@ -207,7 +207,7 @@ void PluginChooser::paintListBoxItem (int rowNumber,
     {
         g.setColour (Theme::warning);
         g.setFont (Theme::font (16.0f, true));
-        g.drawText ("\xe2\x98\x85",
+        g.drawText (juce::String::fromUTF8 ("\xe2\x98\x85"),
                     juce::Rectangle<int> (width - 30, 0, 24, height),
                     juce::Justification::centred);
     }

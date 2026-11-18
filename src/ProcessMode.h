@@ -33,15 +33,22 @@ public:
 private:
     class RenderJob;
 
+    enum class SaveTarget { nextToOriginal, chosenFolder };
+
     void loadFile (const juce::File& file);
+    void clearFile();
     void updateFileDisplay();
     void chooseFile();
+    void chooseOutputFolder();
+    void revealToUser();
     void startPreview();
     void stopPreview();
     void updatePreviewButtons();
     void startRender();
     void cancelJob();
     void refreshOutputDefaults();
+    void updateOutputControls();
+    juce::File getOutputFolder() const;
     void timerCallback() override;
     void setBusy (bool busy, const juce::String& message);
 
@@ -78,15 +85,22 @@ private:
     bool updatingSlider = false;
     bool dragActive = false;
 
-    juce::Rectangle<int> dropBounds;
+    SaveTarget saveTarget = SaveTarget::nextToOriginal;
 
-    juce::Label fileTitle;
-    juce::Label fileDetail;
-    juce::TextButton loadFileButton { "Load Audio File" };
+    juce::Rectangle<int> dropBounds;
+    juce::Rectangle<int> tableHeaderBounds;
+    juce::Rectangle<int> tableRowBounds;
+    juce::Rectangle<int> outputBounds;
+    juce::Rectangle<int> outputHeaderBounds;
+
+    juce::TextButton loadFileButton { "Load audio file..." };
+    juce::TextButton clearButton { "Clear" };
     juce::TextButton previewButton { "Preview" };
     juce::TextButton stopPreviewButton { "Stop" };
     juce::TextButton renderButton { "Render WAV" };
     juce::TextButton cancelButton { "Cancel" };
+    juce::TextButton browseButton { "Browse" };
+    juce::TextButton openOutputButton { "Open output folder" };
 
     juce::Slider positionSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Label timeLabel;
@@ -95,6 +109,11 @@ private:
     juce::ComboBox bitDepthBox;
     juce::Label sampleRateLabel;
     juce::Label bitDepthLabel;
+
+    juce::Label saveLabel;
+    juce::ToggleButton nextToRadio { "Next to the original" };
+    juce::ToggleButton chooseRadio { "This folder:" };
+    juce::TextEditor outputFolderEditor;
 
     double progressValue = 0.0;
     juce::ProgressBar progressBar { progressValue };
