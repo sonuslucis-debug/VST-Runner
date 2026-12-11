@@ -1,4 +1,4 @@
-name: Windows Release
+﻿name: Windows Release
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Fetch JUCE 8.0.15
         shell: pwsh
@@ -49,7 +49,7 @@ jobs:
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: VST-Runner-windows-x64
           path: dist/*.zip
