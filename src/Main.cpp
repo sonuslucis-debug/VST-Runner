@@ -14,7 +14,7 @@ public:
 
     //==============================================================================
     const juce::String getApplicationName() override    { return "VST Runner"; }
-    const juce::String getApplicationVersion() override { return "0.1.0"; }
+    const juce::String getApplicationVersion() override { return "0.1.1"; }
 
     // The plugin scanner runs as a second process from this same executable.
     bool moreThanOneInstanceAllowed() override { return true; }

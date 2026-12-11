@@ -103,3 +103,9 @@ rendering and session serialization for the plugins used during development:
 ```
 
 The report is written to `%TEMP%\vst-runner-selftest.txt`.
+
+## License
+
+Released under the [MIT License](LICENSE). VST Runner is not affiliated with
+Steinberg or the VST3 SDK; VST is a trademark of Steinberg Media Technologies
+GmbH.

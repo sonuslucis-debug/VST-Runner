@@ -225,7 +225,7 @@ void MainComponent::showSettings()
 void MainComponent::showAbout()
 {
     juce::String text;
-    text << "VST Runner 0.1.0\n\n"
+    text << "VST Runner 0.1.1\n\n"
          << "A lightweight standalone VST3 host for Windows.\n\n"
          << "Play mode loads a single instrument with a serial effect chain and "
          << "on-screen keyboard. Process mode runs audio files through the effect "
