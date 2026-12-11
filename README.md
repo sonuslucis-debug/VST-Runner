@@ -9,6 +9,12 @@ A lightweight Windows standalone VST3 host with two modes:
 
 Built with JUCE 8 and C++20 for Windows 10/11 x64. 64-bit VST3 only.
 
+## Download
+
+Ready-to-run Windows x64 builds are published on the
+[Releases](https://github.com/sonuslucis-debug/VST-Runner/releases) page.
+Unzip the archive and run `VST Runner.exe`; no installer is required.
+
 ## Building
 
 Requirements:
